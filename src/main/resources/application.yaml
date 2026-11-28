@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: ai.com
+  #open AI configuration
+#  ai:
+#    openai:
+#      api-key: key_4ZV3cUKKgTum5YKH
+#      chat:
+#        options:
+#          model: gpt-4.1-mini
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: codellama
+          temperature: 0.3
