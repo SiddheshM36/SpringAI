@@ -1,6 +1,13 @@
 spring:
   application:
     name: ai.com
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/spring_ai_db
+    username: admin
+    password: admin
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
   #open AI configuration
 #  ai:
 #    openai:
@@ -8,6 +15,12 @@ spring:
 #      chat:
 #        options:
 #          model: gpt-4.1-mini
+
+  docker:
+    compose:
+      stop:
+        command: DOWN
+
   ai:
     ollama:
       base-url: http://localhost:11434
@@ -15,3 +28,30 @@ spring:
         options:
           model: codellama
           temperature: 0.3
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialize-schema: always
+
+    embedding:
+      options:
+        model: mxbai-embed-large
+
+    vectorstore:
+      qdrant:
+        initialize-schema: true
+        host: localhost
+        port: 6334
+        collection-name: springAIcode
+
+
+
+logging:
+  level:
+    org.springframework.ai.chat.client.advisor: DEBUG
+    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: DEBUG
+
+
+
+

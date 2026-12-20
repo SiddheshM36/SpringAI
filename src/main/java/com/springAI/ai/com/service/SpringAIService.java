@@ -1,55 +1,47 @@
 package com.springAI.ai.com.service;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 @Service
 public class SpringAIService {
 
-    private final ChatClient chatClient;
+    private final ChatClient normalChatClient;
+    private final ChatClient memoryChatClient;
 
-    public SpringAIService(ChatClient.Builder builder) {
-        this.chatClient = builder
-                            .defaultSystem("You are the banking assistant of SBI and UBI. " +
-                                    "If anyone ask for balance of SBI tell him 1000 rs you are having and if" +
-                                    " asked for UBI tell visit eBiz app")
-                            .build();
+    public SpringAIService(
+            @Qualifier("normalChatClient") ChatClient normalChatClient,
+            @Qualifier("memoryChatClient") ChatClient memoryChatClient) {
+        this.normalChatClient = normalChatClient;
+        this.memoryChatClient = memoryChatClient;
     }
-    //normal chatClient
-    public String chat(String question){
-        return chatClient.prompt(question).call().content();
-    }
-    //message role -> prompt engineering -> prompt templates -> prompt stuffing -> spring AI advisors
 
-
-    //chat options
-    public String askToAI(String question){
-        //you can set this in yaml also
-        ChatOptions.Builder options = ChatOptions.builder()
-                    .model("codellama")
-                    .temperature(0.3)
-                    .maxTokens(10);
-
-            return chatClient
-                    .prompt()
-                    .user(question)
-                    .options(options)
-                    .call()
-                    .content();
-        }
-
-    //chat streaming
-    public Flux<String> askToAIStream(String question){
-        return chatClient
-                .prompt()
+    // Normal chat - No memory
+    public String askToAI(String question) {
+        return normalChatClient.prompt()
                 .user(question)
-                .stream().content();
+                .call()
+                .content();
     }
+
+    // Streaming without memory
+    public Flux<String> askToAIStream(String question) {
+        return normalChatClient.prompt()
+                .user(question)
+                .stream()
+                .content();
+    }
+
+    // Chat with memory
+    public String chatWithMemory(String question, String conversationId) {
+        return memoryChatClient.prompt()
+                .user(question)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .call()
+                .content();
+    }
+
+
 }
-
-
-

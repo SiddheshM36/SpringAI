@@ -32,4 +32,11 @@ public class SpringAIController {
 
     //the above will run only for human but need frontend streaming response use below to integrate with angular or react
 //    @GetMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+
+    @GetMapping("/chat/memory")
+    public String chatWithMemory(@RequestParam String message, @RequestHeader String userName){
+        System.out.println(message);
+        return springAIService.chatWithMemory(message, userName);
+    }
+
 }
