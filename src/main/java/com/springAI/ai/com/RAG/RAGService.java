@@ -43,7 +43,7 @@ public class RAGService {
         this.resourceLoader = resourceLoader;
     }
 
-    public String ragSearch(String question) throws IOException {
+    public String ragSearchHardCoded(String question) throws IOException {
 
         // R -> Retrieval query from vector store based on user prompt
         // A -> Argumentation => jo mera SearchRequest hai voh
@@ -102,4 +102,63 @@ public class RAGService {
         // G -> Generation (generate answer using LLM) => feed the prompt + retrived data to LLM
         return chatClient.prompt(prompt).call().content();
     }
+
+
+    // SEARCH FROM PDF
+    public String ragSearch(String question) {
+
+        // 1. Search relevant chunks from Qdrant
+        List<Document> documents =
+                vectorStore.similaritySearch(
+                        SearchRequest.builder()
+                                .query(question)
+                                .topK(4)
+                                .similarityThreshold(0.5)
+                                .build()
+                );
+
+        log.info("Retrieved documents count: {}", documents.size());
+
+        documents.forEach(doc -> {
+            log.info("Retrieved content: {}", doc.getText());
+        });
+
+        // 2. If no documents found
+        if (documents == null || documents.isEmpty()) {
+            return "Information not available in knowledge base.";
+        }
+
+        // 3. Prepare context
+        String context = documents.stream()
+                .map(Document::getText)
+                .collect(Collectors.joining("\n\n"));
+
+        // 4. Give context and question to LLM
+        String systemPrompt = """
+                You are a technical assistant.
+
+                Answer ONLY using the provided context.
+
+                Context:
+                %s
+
+                Rules:
+                1. Do not use external knowledge.
+                2. Do not assume or invent information.
+                3. If the answer is not available in context,
+                   respond exactly:
+                   Information not available in knowledge base.
+                4. Give a clear and concise answer.
+                """.formatted(context);
+
+
+
+        // 5. Generate answer
+        return chatClient.prompt()
+                .system(systemPrompt)
+                .user(question)
+                .call()
+                .content();
+    }
+
 }
